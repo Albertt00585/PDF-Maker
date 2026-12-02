@@ -1,10 +1,10 @@
 {
-  "name": "ordonare-poze-digirx",
-  "productName": "Ordonare Poze DigiRX",
+  "name": "pdf-maker",
+  "productName": "PDF Maker",
   "version": "1.0.0",
-  "description": "Ordonare automata a pozelor radiologice DigiRX",
+  "description": "Ordonare automata a pozelor radiologice si export PDF",
   "main": "main.js",
-  "author": "DigiRX",
+  "author": "PDF Maker",
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
@@ -19,8 +19,8 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "ro.digirx.ordonarepoze",
-    "productName": "Ordonare Poze DigiRX",
+    "appId": "ro.pdfmaker.app",
+    "productName": "PDF Maker",
     "files": [
       "main.js",
       "index.html",
@@ -41,13 +41,13 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Ordonare Poze DigiRX",
-      "artifactName": "OrdonarePozeDigiRX-Setup-${version}.${ext}"
+      "shortcutName": "PDF Maker",
+      "artifactName": "PDF-Maker-Setup-${version}.${ext}"
     },
     "publish": {
       "provider": "github",
       "owner": "GITHUB_USER",
-      "repo": "OrdonarePozeDigiRX",
+      "repo": "PDF-Maker",
       "releaseType": "release"
     }
   }

@@ -1,9 +1,9 @@
-# Ordonare Poze DigiRX
+# PDF Maker
 
-Ordonare automata a pozelor radiologice DigiRX (aplicatie Electron pentru Windows).
+Ordonare automata a pozelor radiologice si export PDF (aplicatie Electron pentru Windows).
 
 ## Instalare
-Descarca `OrdonarePozeDigiRX-Setup-x.y.z.exe` din [Releases](../../releases/latest) si ruleaza-l.
+Descarca `PDF-Maker-Setup-x.y.z.exe` din [Releases](../../releases/latest) si ruleaza-l.
 Aplicatia instalata verifica singura la pornire daca exista o versiune noua si se actualizeaza.
 
 ## Dezvoltare

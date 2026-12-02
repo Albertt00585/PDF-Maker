@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ordonare Poze</title>
+<title>PDF Maker</title>
 <style>
   :root{
     --bg:#f4efe6;
@@ -424,7 +424,7 @@
           <div class="rules-list" id="rules"></div>
           <div class="rules-foot">
             <button class="add-rule" id="addRule"><svg class="i"><use href="#i-plus"/></svg>Adaugă regulă</button>
-            <button class="link" id="resetRules">Resetează la ordinea implicită DigiRX</button>
+            <button class="link" id="resetRules">Resetează la ordinea implicită</button>
           </div>
         </div>
       </section>
@@ -529,7 +529,7 @@
 <script src="libs/jspdf.umd.min.js"></script>
 <script>
 (function(){
-  // ---------- Default DigiRX rules ----------
+  // ---------- Default rules ----------
   const TEETH = [17,16,15,14,13,12,11,21,22,23,24,25,26,27,47,46,45,44,43,42,41,31,32,33,34,35,36,37];
   const DEFAULT_RULES = [
     { keyword: 'FISA', label: 'Fișă', numericAsc: false },
@@ -580,18 +580,20 @@
       }
     }catch(e){}
     if(!state.profiles.length){
-      // First run: migrate the previous single rule set (if any) into the DigiRX profile.
+      // First run: migrate the previous single rule set (if any) into the default profile.
       let legacy = null;
       try{ legacy = JSON.parse(localStorage.getItem(LEGACY_RULES_KEY)); }catch(e){}
       state = {
         activeId: 'digirx',
         profiles: [{
-          id: 'digirx', name: 'DigiRX', color: COLORS[0], builtin: true,
+          id: 'digirx', name: 'Implicit', color: COLORS[0], builtin: true,
           rules: (Array.isArray(legacy) && legacy.length ? legacy : DEFAULT_RULES).map(cloneRule)
         }]
       };
       saveState(false);
     }
+    // Profilul implicit se numea "DigiRX" in versiunile vechi
+    state.profiles.forEach(p => { if(p.id === 'digirx' && p.name === 'DigiRX') p.name = 'Implicit'; });
     if(!state.profiles.some(p => p.id === state.activeId)) state.activeId = state.profiles[0].id;
     try{ ui = Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY)) || {}); }catch(e){}
   }

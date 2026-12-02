@@ -1,6 +1,12 @@
 const { app, BrowserWindow, Menu, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
+
+// Pastram setarile (regulile salvate) din versiunea veche a aplicatiei,
+// care le tinea in folderul "Ordonare Poze DigiRX".
+const legacyUserData = path.join(app.getPath('appData'), 'Ordonare Poze DigiRX');
+if (fs.existsSync(legacyUserData)) app.setPath('userData', legacyUserData);
 
 let mainWindow;
 
@@ -10,7 +16,7 @@ function createWindow() {
     height: 820,
     minWidth: 720,
     minHeight: 560,
-    title: 'Ordonare Poze',
+    title: 'PDF Maker',
     icon: path.join(__dirname, 'icon.ico'),
     backgroundColor: '#f4efe6',
     webPreferences: {
