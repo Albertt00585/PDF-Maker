@@ -379,7 +379,7 @@
         <text x="48" y="53.2" text-anchor="middle" font-family="Bahnschrift, Segoe UI" font-weight="700" font-size="15" fill="#fff">1</text>
       </svg>
       <div>
-        <div class="brand-name">Ordonare Poze</div>
+        <div class="brand-name">PDF Maker</div>
         <div class="brand-sub">sortare automată după nume</div>
       </div>
     </div>
@@ -527,6 +527,7 @@
 
 <script src="libs/jszip.min.js"></script>
 <script src="libs/jspdf.umd.min.js"></script>
+<script src="libs/attachments.js"></script>
 <script>
 (function(){
   // ---------- Default rules ----------
@@ -936,9 +937,40 @@
     files.forEach(f => {
       items.push({ id: 'f' + (idCounter++), file: f, url: URL.createObjectURL(f), name: f.name, ruleIndex: null });
     });
+    const extra = addImplantAttachments();
     autoSort();
     renderItems();
-    toast(files.length + (files.length === 1 ? ' poză adăugată' : ' poze adăugate'));
+    let msg = files.length + (files.length === 1 ? ' poză adăugată' : ' poze adăugate');
+    if(extra) msg += ' + nota și tabelul de densitate';
+    toast(msg);
+  }
+
+  // When a "Panoramica implant" photo is present, also add the note and the
+  // bone density table (bundled in libs/attachments.js), unless already there.
+  function attachmentFile(a){
+    const bin = atob(a.base64);
+    const bytes = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    return new File([bytes], a.name, { type: a.type });
+  }
+  function addImplantAttachments(){
+    const att = window.PDF_MAKER_ATTACHMENTS;
+    if(!att) return 0;
+    const names = items.map(it => normalize(it.name));
+    if(!names.some(n => n.includes('PANORAMICA IMPLANT'))) return 0;
+    const has = kw => names.some(n => n.includes(kw));
+    let added = 0;
+    [
+      [att.nota, () => items.some(it => it.attachment === 'nota' || normalize(it.name).startsWith('NOTA'))],
+      [att.tabelDensitate, () => has('TABEL DENSITATE OSOASA')]
+    ].forEach(([a, exists]) => {
+      if(!a || exists()) return;
+      const f = attachmentFile(a);
+      items.push({ id: 'f' + (idCounter++), file: f, url: URL.createObjectURL(f), name: f.name, ruleIndex: null,
+        attachment: a === att.nota ? 'nota' : 'tabel' });
+      added++;
+    });
+    return added;
   }
 
   const dropEl = $('drop');

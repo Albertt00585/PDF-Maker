@@ -8,8 +8,12 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
+    "attachments": "node scripts/build-attachments.js",
+    "prestart": "npm run attachments",
     "dist": "electron-builder --win --publish never",
-    "release": "electron-builder --win --publish always"
+    "predist": "npm run attachments",
+    "release": "electron-builder --win --publish always",
+    "prerelease": "npm run attachments"
   },
   "dependencies": {
     "electron-updater": "^6.3.9"
