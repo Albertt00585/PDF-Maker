@@ -1,0 +1,1141 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ordonare Poze</title>
+<style>
+  :root{
+    --bg:#f4efe6;
+    --paper:#fffdf9;
+    --ink:#221c17;
+    --ink-2:#4a4037;
+    --muted:#8a7d70;
+    --line:#e7ddcf;
+    --line-2:#d9ccba;
+    --side:#6BC83A;
+    --side-2:#60b833;
+    --side-active:#5fb532;
+    --side-text:#13240a;
+    --side-muted:#2f5a1a;
+    --warn:#b8641a;
+    --warn-bg:#fdf0de;
+    --ok-bg:#eef4e6;
+    --ok:#4f7a2a;
+    --accent:#e4572e;
+    --accent-soft:#fbe4dc;
+    --shadow:0 1px 2px rgba(34,28,23,.06), 0 4px 14px rgba(34,28,23,.06);
+    --shadow-lift:0 2px 4px rgba(34,28,23,.08), 0 14px 30px rgba(34,28,23,.14);
+    --display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",sans-serif;
+    --text:"Segoe UI Variable Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    font-family:var(--text);
+    background:var(--bg);
+    color:var(--ink);
+    font-size:14px;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,select{font-family:inherit;color:inherit;}
+  button{cursor:pointer;}
+  button:disabled{cursor:default;opacity:.4;}
+  svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+  .app{display:grid;grid-template-columns:260px 1fr;height:100vh;}
+
+  /* ---------- Sidebar ---------- */
+  .side{
+    background:var(--side);color:var(--side-text);
+    display:flex;flex-direction:column;padding:22px 16px 18px;overflow-y:auto;
+  }
+  .brand{display:flex;align-items:center;gap:11px;padding:0 6px 22px;}
+  .brand svg{width:40px;height:40px;flex:none;}
+  .brand-name{font-family:var(--display);font-size:18px;font-weight:600;letter-spacing:.01em;line-height:1.1;}
+  .brand-sub{font-size:11.5px;color:var(--side-muted);margin-top:2px;}
+
+  .side-label{
+    font-family:var(--display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--side-muted);padding:0 8px 8px;
+  }
+  .profiles{display:flex;flex-direction:column;gap:3px;}
+  .prof{
+    display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+    background:transparent;border:none;border-radius:10px;padding:10px 10px;
+    color:var(--side-text);transition:background .15s;
+  }
+  .prof:hover{background:var(--side-2);}
+  .prof.active{background:rgba(255,255,255,.55);}
+  .prof-dot{
+    width:28px;height:28px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;
+    font-family:var(--display);font-weight:700;font-size:13px;color:#fff;
+  }
+  .prof-txt{min-width:0;flex:1;}
+  .prof-name,.prof-meta{display:block;}
+  .prof-name{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .prof-meta{font-size:11.5px;color:var(--side-muted);}
+  .prof.active .prof-meta{color:var(--side-muted);}
+  .prof-check{width:6px;height:6px;border-radius:50%;background:transparent;flex:none;}
+  .prof.active .prof-check{background:var(--accent);box-shadow:0 0 0 3px rgba(255,255,255,.06);}
+
+  .side-add{
+    margin-top:10px;display:flex;align-items:center;gap:9px;width:100%;
+    background:transparent;border:1px dashed rgba(19,36,10,.4);color:var(--side-text);
+    border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;transition:border-color .15s, background .15s;
+  }
+  .side-add:hover{border-color:var(--accent);background:var(--side-2);}
+  .side-foot{margin-top:auto;padding:18px 8px 0;font-size:11.5px;line-height:1.55;color:var(--side-muted);}
+  .side-foot b{color:var(--side-text);font-weight:600;}
+
+  /* ---------- Main ---------- */
+  .main{overflow-y:auto;position:relative;}
+  .main-inner{max-width:1180px;margin:0 auto;padding:30px 36px 40px;}
+
+  .top{display:flex;align-items:flex-end;gap:16px;margin-bottom:26px;flex-wrap:wrap;}
+  .top-eyebrow{font-size:12px;color:var(--muted);margin-bottom:4px;display:flex;align-items:center;gap:7px;}
+  .top-eyebrow .sw{width:10px;height:10px;border-radius:3px;background:var(--accent);}
+  .top-title{font-family:var(--display);font-size:30px;font-weight:600;letter-spacing:-.005em;line-height:1.05;margin:0;}
+  .top-actions{margin-left:auto;display:flex;gap:6px;}
+  .ghost{
+    display:inline-flex;align-items:center;gap:7px;background:transparent;border:1px solid var(--line-2);
+    border-radius:9px;padding:7px 11px;font-size:12.5px;font-weight:600;color:var(--ink-2);transition:background .15s,border-color .15s;
+  }
+  .ghost:hover:not(:disabled){background:var(--paper);border-color:var(--ink-2);}
+  .ghost.danger:hover:not(:disabled){color:#b3361b;border-color:#b3361b;}
+
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-bottom:18px;}
+  .card-head{display:flex;align-items:center;gap:12px;padding:16px 18px;}
+  .step{
+    width:30px;height:30px;border-radius:9px;flex:none;background:var(--ink);color:#fff;
+    font-family:var(--display);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;
+  }
+  .card-title{font-family:var(--display);font-size:16.5px;font-weight:600;}
+  .card-sub{font-size:12.5px;color:var(--muted);margin-top:1px;}
+  .card-head .right{margin-left:auto;display:flex;align-items:center;gap:8px;}
+
+  /* Rules */
+  .rules-toggle{
+    display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);
+    border-radius:20px;padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--ink-2);
+  }
+  .rules-toggle:hover{border-color:var(--line-2);}
+  .rules-toggle svg{transition:transform .2s;}
+  .rules-open .rules-toggle svg{transform:rotate(180deg);}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 16px;}
+  .chip{font-size:11.5px;padding:4px 9px;border-radius:20px;background:var(--bg);border:1px solid var(--line);color:var(--ink-2);white-space:nowrap;}
+  .chip b{font-family:var(--display);color:var(--accent);margin-right:4px;font-weight:700;}
+  .chip.more{background:transparent;border-style:dashed;color:var(--muted);}
+  .rules-body{display:none;border-top:1px solid var(--line);}
+  .rules-open .rules-body{display:block;}
+  .rules-open .chips{display:none;}
+  .rules-tools{display:flex;gap:8px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);background:#fbf7f0;flex-wrap:wrap;}
+  .search{
+    display:flex;align-items:center;gap:7px;background:var(--paper);border:1px solid var(--line);border-radius:9px;
+    padding:0 10px;flex:1;min-width:180px;max-width:320px;color:var(--muted);
+  }
+  .search input{border:none;outline:none;background:transparent;padding:8px 0;font-size:13px;width:100%;color:var(--ink);}
+  .rules-list{max-height:420px;overflow-y:auto;padding:6px 10px;}
+  .rule{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;}
+  .rule:hover{background:#faf5ec;}
+  .rule.dragging{opacity:.35;}
+  .rule.over{box-shadow:inset 0 0 0 2px var(--accent);}
+  .grip{color:#c4b6a4;cursor:grab;display:flex;}
+  .rule-n{
+    width:28px;flex:none;text-align:right;font-family:var(--display);font-weight:600;font-size:13px;color:var(--muted);
+  }
+  .rule input[type=text]{
+    border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;background:var(--paper);outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .rule input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .rule .kw{width:230px;font-weight:600;}
+  .rule .lb{flex:1;min-width:80px;color:var(--ink-2);}
+  .num-sw{
+    display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);white-space:nowrap;cursor:pointer;
+    padding:5px 9px;border-radius:20px;border:1px solid var(--line);user-select:none;
+  }
+  .num-sw input{display:none;}
+  .num-sw .knob{width:24px;height:14px;border-radius:10px;background:var(--line-2);position:relative;transition:background .15s;}
+  .num-sw .knob::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:transform .15s;}
+  .num-sw input:checked + .knob{background:var(--accent);}
+  .num-sw input:checked + .knob::after{transform:translateX(10px);}
+  .num-sw:has(input:checked){color:var(--ink);border-color:var(--line-2);}
+  .ib{
+    width:30px;height:30px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--ink-2);
+    display:inline-flex;align-items:center;justify-content:center;flex:none;transition:background .12s,border-color .12s;
+  }
+  .ib:hover:not(:disabled){background:var(--bg);border-color:var(--line);}
+  .ib.del:hover:not(:disabled){color:#b3361b;}
+  .rules-foot{display:flex;gap:10px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);}
+  .add-rule{
+    display:inline-flex;align-items:center;gap:7px;background:var(--accent-soft);color:var(--ink);border:1px dashed var(--accent);
+    border-radius:9px;padding:8px 13px;font-size:13px;font-weight:600;
+  }
+  .add-rule:hover{filter:brightness(.97);}
+  .link{background:none;border:none;color:var(--muted);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;padding:4px;}
+  .link:hover{color:var(--ink);}
+  .empty-rules{padding:26px;text-align:center;color:var(--muted);font-size:13px;}
+
+  /* Drop zone */
+  .drop{
+    margin:0 18px 18px;display:flex;align-items:center;gap:26px;padding:26px 30px;cursor:pointer;
+    border:2px dashed var(--line-2);border-radius:14px;background:
+      radial-gradient(circle at 12% 50%, var(--accent-soft) 0, transparent 46%), #fcf9f3;
+    transition:border-color .2s, background-color .2s, transform .2s;
+  }
+  .drop:hover{border-color:var(--accent);}
+  .drop.drag{border-color:var(--accent);border-style:solid;transform:scale(1.005);}
+  .drop input{display:none;}
+  .stack{width:120px;height:92px;position:relative;flex:none;}
+  .stack .ph{
+    position:absolute;left:28px;top:10px;width:64px;height:72px;border-radius:6px;background:#fff;
+    box-shadow:0 2px 8px rgba(34,28,23,.16);padding:5px 5px 14px;transition:transform .35s cubic-bezier(.3,1.4,.5,1);
+  }
+  .stack .ph i{display:block;width:100%;height:100%;border-radius:3px;}
+  .stack .ph:nth-child(1){transform:rotate(-14deg) translate(-8px,4px);}
+  .stack .ph:nth-child(1) i{background:#f2b134;}
+  .stack .ph:nth-child(2){transform:rotate(-3deg);}
+  .stack .ph:nth-child(2) i{background:#2a9d8f;}
+  .stack .ph:nth-child(3){transform:rotate(10deg) translate(8px,2px);}
+  .stack .ph:nth-child(3) i{background:var(--accent);}
+  .drop:hover .stack .ph:nth-child(1), .drop.drag .stack .ph:nth-child(1){transform:rotate(-22deg) translate(-26px,8px);}
+  .drop:hover .stack .ph:nth-child(3), .drop.drag .stack .ph:nth-child(3){transform:rotate(18deg) translate(26px,4px);}
+  .drop:hover .stack .ph:nth-child(2), .drop.drag .stack .ph:nth-child(2){transform:rotate(0) translateY(-6px);}
+  .drop-title{font-family:var(--display);font-size:19px;font-weight:600;}
+  .drop-sub{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5;}
+  .drop-btn{
+    margin-top:12px;display:inline-flex;align-items:center;gap:7px;background:var(--ink);color:#fff;border-radius:9px;
+    padding:8px 14px;font-size:13px;font-weight:600;
+  }
+
+  /* Results */
+  .stats{display:flex;gap:6px;flex-wrap:wrap;}
+  .stat{font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--bg);color:var(--ink-2);}
+  .stat.ok{background:var(--ok-bg);color:var(--ok);}
+  .stat.warn{background:var(--warn-bg);color:var(--warn);}
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:16px;padding:4px 18px 20px;
+  }
+  .pc{
+    background:#fff;border-radius:10px;padding:8px 8px 10px;border:1px solid var(--line);
+    box-shadow:0 1px 2px rgba(34,28,23,.05);cursor:grab;user-select:none;position:relative;
+    transition:transform .18s, box-shadow .18s, border-color .18s;
+  }
+  .pc:hover{transform:translateY(-3px) rotate(-.6deg);box-shadow:var(--shadow-lift);}
+  .pc:nth-child(even):hover{transform:translateY(-3px) rotate(.6deg);}
+  .pc.dragging{opacity:.3;}
+  .pc.over{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .pc.unmatched{background:#fffaf1;border-color:#efd3a8;}
+  .pc-frame{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#efe8dc;}
+  .pc-frame img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;}
+  .pc-num{
+    position:absolute;top:7px;left:7px;min-width:30px;height:26px;padding:0 7px;border-radius:7px;
+    background:var(--accent);color:#fff;font-family:var(--display);font-weight:700;font-size:14px;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.2);
+  }
+  .pc.unmatched .pc-num{background:var(--warn);}
+  .pc-tools{
+    position:absolute;top:6px;right:6px;display:flex;gap:3px;opacity:0;transform:translateY(-4px);transition:opacity .15s, transform .15s;
+  }
+  .pc:hover .pc-tools{opacity:1;transform:none;}
+  .pc-tools button{
+    width:26px;height:26px;border-radius:7px;border:none;background:rgba(255,253,249,.94);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.18);
+  }
+  .pc-tools button:hover:not(:disabled){background:#fff;color:var(--accent);}
+  .pc-tools button.del:hover{color:#b3361b;}
+  .pc-tools svg.i{width:14px;height:14px;}
+  .pc-name{
+    font-size:12.5px;margin:8px 2px 6px;line-height:1.35;color:var(--ink);word-break:break-word;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;
+  }
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;margin-left:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tag.ok{background:var(--accent-soft);color:var(--ink-2);}
+  .tag.warn{background:var(--warn-bg);color:var(--warn);}
+  .empty{padding:34px 20px 40px;text-align:center;color:var(--muted);}
+  .empty-art{font-family:var(--display);font-size:40px;color:var(--line-2);letter-spacing:.1em;margin-bottom:6px;}
+
+  .bar{
+    position:sticky;bottom:0;z-index:5;margin:0 -36px;padding:14px 36px;
+    background:rgba(244,239,230,.9);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+    display:none;
+  }
+  .bar.show{display:block;}
+  .bar-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;border-radius:10px;padding:10px 16px;font-size:13.5px;font-weight:600;
+    border:1px solid transparent;transition:filter .15s, background .15s, transform .1s;
+  }
+  .btn:active:not(:disabled){transform:translateY(1px);}
+  .btn.primary{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12);}
+  .btn.primary:hover:not(:disabled){filter:brightness(.93);}
+  .btn.sec{background:var(--paper);border-color:var(--line-2);color:var(--ink);}
+  .btn.sec:hover:not(:disabled){border-color:var(--ink-2);}
+  .sel{
+    border:1px solid var(--line-2);border-radius:10px;padding:9px 10px;font-size:13px;background:var(--paper);cursor:pointer;
+  }
+  .status{font-size:12.5px;color:var(--ink-2);margin-left:auto;max-width:420px;line-height:1.4;}
+
+  .help{margin-top:8px;}
+  .help summary{
+    cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2);list-style:none;display:flex;align-items:center;gap:8px;padding:6px 2px;
+  }
+  .help summary::-webkit-details-marker{display:none;}
+  .help-body{font-size:13px;color:var(--ink-2);line-height:1.7;padding:6px 2px 0;max-width:820px;}
+  .help-body b{color:var(--ink);}
+
+  /* Modal */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(30,25,21,.42);display:none;align-items:center;justify-content:center;z-index:50;
+    padding:16px;
+  }
+  .modal-bg.show{display:flex;animation:fade .15s ease-out;}
+  .modal{
+    background:var(--paper);border-radius:16px;width:100%;max-width:420px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3);
+    animation:pop .2s cubic-bezier(.3,1.3,.5,1);
+  }
+  @keyframes fade{from{opacity:0}}
+  @keyframes pop{from{transform:scale(.95) translateY(6px);opacity:0}}
+  .modal h3{font-family:var(--display);font-size:20px;font-weight:600;margin:0 0 4px;}
+  .modal p{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.5;}
+  .field-l{font-size:12px;font-weight:600;color:var(--ink-2);margin:14px 0 6px;display:block;}
+  .modal input[type=text]{
+    width:100%;border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;font-size:14px;outline:none;background:#fff;
+  }
+  .modal input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;}
+  .swatch{width:30px;height:30px;border-radius:9px;border:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);position:relative;}
+  .swatch.on{box-shadow:0 0 0 2px var(--paper), 0 0 0 4px var(--ink);}
+  .opts{display:flex;flex-direction:column;gap:6px;}
+  .opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:13px;}
+  .opt:has(input:checked){border-color:var(--ink);background:#fbf7f0;}
+  .opt input{accent-color:var(--ink);margin:0;}
+  .modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;}
+
+  .toast{
+    position:fixed;right:22px;bottom:22px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;
+    padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px;
+    transform:translateY(16px);opacity:0;pointer-events:none;transition:transform .2s, opacity .2s;z-index:60;
+  }
+  .toast.show{transform:none;opacity:1;}
+  .toast svg.i{color:#9fd36c;}
+
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr;grid-template-rows:auto 1fr;}
+    .side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;overflow:visible;}
+    .brand{padding:0;}
+    .side-label,.side-foot{display:none;}
+    .profiles{flex-direction:row;flex-wrap:wrap;gap:6px;}
+    .prof{width:auto;padding:7px 10px;}
+    .prof-meta{display:none;}
+    .side-add{width:auto;margin:0;}
+    .main-inner{padding:20px 16px 30px;}
+    .bar{margin:0 -16px;padding:12px 16px;}
+    .drop{flex-direction:column;text-align:center;gap:14px;}
+    .rule{flex-wrap:wrap;}
+    .rule .kw{width:100%;}
+  }
+</style>
+</head>
+<body>
+
+<!-- Icon sprites -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 01-1-1V4a1 1 0 011-1h10a1 1 0 011 1v1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8z"/><path d="M14 3v5h5M12 12v6M9 15l3 3 3-3"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v2M12 7v2M12 11v2M10 15h4v3h-4z"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M3 6h13M3 12h9M3 18h5M18 8v12M15 17l3 3 3-3"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="15" fill="#e4572e"/>
+        <g transform="rotate(-16 32 34)"><rect x="17" y="13" width="30" height="36" rx="3" fill="#f2b134"/></g>
+        <g transform="rotate(-5 32 34)"><rect x="17" y="13" width="30" height="36" rx="3" fill="#fbe9d0"/></g>
+        <g transform="rotate(8 32 34)">
+          <rect x="17" y="13" width="30" height="36" rx="3" fill="#fff"/>
+          <rect x="20.5" y="16.5" width="23" height="22" rx="1.5" fill="#1f5f5b"/>
+          <circle cx="37" cy="22" r="3" fill="#f2b134"/>
+          <path d="M20.5 38.5l8-10 5 6 3-3 7 7z" fill="#2a9d8f"/>
+        </g>
+        <circle cx="48" cy="48" r="11" fill="#221c17" stroke="#fffdf9" stroke-width="2.5"/>
+        <text x="48" y="53.2" text-anchor="middle" font-family="Bahnschrift, Segoe UI" font-weight="700" font-size="15" fill="#fff">1</text>
+      </svg>
+      <div>
+        <div class="brand-name">Ordonare Poze</div>
+        <div class="brand-sub">sortare automată după nume</div>
+      </div>
+    </div>
+
+    <div class="side-label">Profiluri</div>
+    <div class="profiles" id="profiles"></div>
+    <button class="side-add" id="addProfile"><svg class="i"><use href="#i-plus"/></svg>Profil nou</button>
+
+  </aside>
+
+  <main class="main" id="main">
+    <div class="main-inner">
+      <div class="top">
+        <div>
+          <div class="top-eyebrow"><span class="sw"></span>Profil activ</div>
+          <h1 class="top-title" id="profTitle">—</h1>
+        </div>
+        <div class="top-actions">
+          <button class="ghost" id="renameProfile"><svg class="i"><use href="#i-pen"/></svg>Redenumește</button>
+          <button class="ghost" id="dupProfile"><svg class="i"><use href="#i-copy"/></svg>Duplică</button>
+          <button class="ghost danger" id="delProfile"><svg class="i"><use href="#i-trash"/></svg>Șterge</button>
+        </div>
+      </div>
+
+      <!-- 1. Rules -->
+      <section class="card" id="rulesCard">
+        <div class="card-head">
+          <div class="step">1</div>
+          <div>
+            <div class="card-title">Reguli de ordonare</div>
+            <div class="card-sub" id="rulesSub">Cuvinte din numele fișierului, în ordinea dorită · se salvează automat</div>
+          </div>
+          <div class="right">
+            <button class="rules-toggle" id="rulesToggle"><span id="rulesToggleTxt">Editează</span><svg class="i"><use href="#i-chev"/></svg></button>
+          </div>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="rules-body">
+          <div class="rules-tools">
+            <label class="search"><svg class="i"><use href="#i-search"/></svg><input type="text" id="ruleFilter" placeholder="Caută o regulă..."></label>
+          </div>
+          <div class="rules-list" id="rules"></div>
+          <div class="rules-foot">
+            <button class="add-rule" id="addRule"><svg class="i"><use href="#i-plus"/></svg>Adaugă regulă</button>
+            <button class="link" id="resetRules">Resetează la ordinea implicită DigiRX</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Upload -->
+      <section class="card">
+        <div class="card-head">
+          <div class="step">2</div>
+          <div>
+            <div class="card-title">Încarcă pozele</div>
+            <div class="card-sub">În orice ordine — se aranjează singure</div>
+          </div>
+        </div>
+        <label class="drop" id="drop">
+          <input type="file" id="fileInput" multiple accept="image/*">
+          <div class="stack"><div class="ph"><i></i></div><div class="ph"><i></i></div><div class="ph"><i></i></div></div>
+          <div>
+            <div class="drop-title">Trage pozele aici</div>
+            <div class="drop-sub">Sau alege-le din calculator. Le poți adăuga în mai multe tranșe.</div>
+            <span class="drop-btn"><svg class="i"><use href="#i-image"/></svg>Alege poze</span>
+          </div>
+        </label>
+      </section>
+
+      <!-- 3. Result -->
+      <section class="card">
+        <div class="card-head">
+          <div class="step">3</div>
+          <div>
+            <div class="card-title">Ordinea rezultată</div>
+            <div class="card-sub">Trage o poză ca s-o muți manual</div>
+          </div>
+          <div class="right stats" id="stats"></div>
+        </div>
+        <div id="grid" class="grid"></div>
+        <div id="empty" class="empty">
+          <div class="empty-art">01 · 02 · 03</div>
+          Încă nicio poză. Adaugă-le mai sus și apar aici, numerotate.
+        </div>
+      </section>
+
+      <details class="help">
+        <summary><svg class="i"><use href="#i-help"/></svg>Cum funcționează</summary>
+        <div class="help-body">
+          <b>Clasificare:</b> fiecare poză e comparată cu cuvintele-cheie ale profilului activ (fără să conteze literele
+          mari/mici sau diacriticele). Dacă se potrivesc mai multe reguli, câștigă cea mai specifică (cuvântul-cheie cel mai lung).
+          Pozele care nu se potrivesc cu nicio regulă apar cu eticheta <b>neclasificat</b>, la final.<br>
+          <b>Ordonare după număr:</b> cu comutatorul „după număr” activ, pozele din aceeași categorie se ordonează crescător
+          după primul număr din nume (ex: Sectiuni 30-39, Sectiuni 112-121).<br>
+          <b>Profiluri:</b> creează câte un profil pentru fiecare tip de nume de poze. Schimbarea profilului reordonează imediat pozele deja încărcate.<br>
+          <b>PDF (recomandat pentru mail):</b> toate pozele devin paginile unui singur fișier, deja în ordine — aplicația de mail nu mai poate amesteca ordinea.<br>
+          <b>ZIP:</b> fișierele individuale, cu prefix numeric (01_, 02_...). Unele webmail-uri nu respectă ordinea la atașare separată.
+        </div>
+      </details>
+
+      <div class="bar" id="bar">
+        <div class="bar-in">
+          <button class="btn primary" id="exportPdf"><svg class="i"><use href="#i-pdf"/></svg>Descarcă PDF</button>
+          <select class="sel" id="pdfQuality" title="Dimensiune fișier PDF">
+            <option value="compact">Compact (mail)</option>
+            <option value="balanced" selected>Echilibrat</option>
+            <option value="high">Calitate mare</option>
+          </select>
+          <button class="btn sec" id="exportZip"><svg class="i"><use href="#i-zip"/></svg>ZIP</button>
+          <button class="btn sec" id="reclass"><svg class="i"><use href="#i-sort"/></svg>Reordonează</button>
+          <button class="link" id="clearAll">Golește lista</button>
+          <div class="status" id="status"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Profile modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="mTitle">Profil nou</h3>
+    <p id="mText">Un set separat de reguli, pentru alt tip de nume de poze.</p>
+    <div id="mFields">
+      <label class="field-l" for="mName">Nume profil</label>
+      <input type="text" id="mName" maxlength="40" placeholder="ex: Clinica Nord, Ortodonție...">
+      <span class="field-l">Culoare</span>
+      <div class="swatches" id="mSwatches"></div>
+      <div id="mStartWrap">
+        <span class="field-l">Pornește de la</span>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="mStart" value="empty" checked> Fără reguli (încep de la zero)</label>
+          <label class="opt"><input type="radio" name="mStart" value="copy"> <span id="mCopyLbl">Copie a profilului curent</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn sec" id="mCancel">Anulează</button>
+      <button class="btn primary" id="mOk">Creează</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><svg class="i"><use href="#i-check"/></svg><span id="toastTxt">Salvat</span></div>
+
+<script src="libs/jszip.min.js"></script>
+<script src="libs/jspdf.umd.min.js"></script>
+<script>
+(function(){
+  // ---------- Default DigiRX rules ----------
+  const TEETH = [17,16,15,14,13,12,11,21,22,23,24,25,26,27,47,46,45,44,43,42,41,31,32,33,34,35,36,37];
+  const DEFAULT_RULES = [
+    { keyword: 'FISA', label: 'Fișă', numericAsc: false },
+    { keyword: 'ACHIZITIE', label: 'Achiziție', numericAsc: false },
+    { keyword: 'PANORAMICA', label: 'Panoramică', numericAsc: false },
+    { keyword: 'SECTIUNI', label: 'Secțiuni', numericAsc: true },
+    { keyword: 'PANORAMICA IMPLANTURI', label: '', numericAsc: false },
+    { keyword: 'PANORAMICA IMPLANT', label: 'Panoramică implanturi', numericAsc: false },
+    ...TEETH.flatMap(t => [
+      { keyword: 'SECTIUNI IMPLANT ' + t, label: '', numericAsc: false },
+      { keyword: 'DENSITATE OSOASA ' + t, label: '', numericAsc: false }
+    ]),
+    { keyword: 'TABEL DENSITATE OSOASA', label: '', numericAsc: false },
+    { keyword: 'NOTA', label: '', numericAsc: false },
+    { keyword: 'AXIAL', label: '', numericAsc: true }
+  ];
+  const STORE_KEY = 'drx-profiles-v1';
+  const LEGACY_RULES_KEY = 'drx-ordering-rules-v3';
+  const UI_KEY = 'drx-ui-v1';
+  const COLORS = ['#e4572e','#1f8a7e','#3d63d6','#7b4fa8','#c8407a','#5a8f3a','#c77d12','#4a4037'];
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const icon = name => `<svg class="i"><use href="#i-${name}"/></svg>`;
+  const cloneRule = r => ({ keyword: String(r.keyword || ''), label: String(r.label || ''), numericAsc: !!r.numericAsc });
+  const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+  // ---------- State ----------
+  let state = { activeId: null, profiles: [] };
+  let ui = { rulesOpen: false };
+  let items = []; // {id, file, url, name, ruleIndex}
+  let idCounter = 0;
+  let ruleDragIndex = null;
+  let itemDragIndex = null;
+
+  function active(){ return state.profiles.find(p => p.id === state.activeId) || state.profiles[0]; }
+  function rules(){ return active().rules; }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORE_KEY);
+      if(raw){
+        const s = JSON.parse(raw);
+        if(s && Array.isArray(s.profiles) && s.profiles.length){
+          s.profiles.forEach(p => { p.rules = (p.rules || []).map(cloneRule); });
+          state = s;
+        }
+      }
+    }catch(e){}
+    if(!state.profiles.length){
+      // First run: migrate the previous single rule set (if any) into the DigiRX profile.
+      let legacy = null;
+      try{ legacy = JSON.parse(localStorage.getItem(LEGACY_RULES_KEY)); }catch(e){}
+      state = {
+        activeId: 'digirx',
+        profiles: [{
+          id: 'digirx', name: 'DigiRX', color: COLORS[0], builtin: true,
+          rules: (Array.isArray(legacy) && legacy.length ? legacy : DEFAULT_RULES).map(cloneRule)
+        }]
+      };
+      saveState(false);
+    }
+    if(!state.profiles.some(p => p.id === state.activeId)) state.activeId = state.profiles[0].id;
+    try{ ui = Object.assign(ui, JSON.parse(localStorage.getItem(UI_KEY)) || {}); }catch(e){}
+  }
+
+  let toastTimer = null;
+  function toast(msg){
+    $('toastTxt').textContent = msg;
+    $('toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1500);
+  }
+
+  function saveState(showHint){
+    try{
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      if(showHint !== false) toast('Salvat');
+    }catch(e){
+      if(showHint !== false) toast('Eroare la salvare');
+    }
+  }
+  function saveUi(){ try{ localStorage.setItem(UI_KEY, JSON.stringify(ui)); }catch(e){} }
+
+  // ---------- Matching ----------
+  function normalize(s){
+    return s.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  }
+
+  function matchRule(filename){
+    const n = normalize(filename);
+    let best = null;
+    rules().forEach((r, idx) => {
+      const kw = normalize(r.keyword).trim();
+      if(!kw) return;
+      if(n.includes(kw)){
+        if(!best || kw.length > best.kwLen) best = { idx, kwLen: kw.length };
+      }
+    });
+    return best ? best.idx : null;
+  }
+
+  // First number after the matched keyword (falls back to the first number
+  // anywhere in the name), so ranges like "Sectiuni 30-39" sort numerically.
+  function extractNumber(filename, keyword){
+    const n = normalize(filename);
+    const kw = normalize(keyword).trim();
+    let searchFrom = n;
+    const idx = kw ? n.indexOf(kw) : -1;
+    if(idx !== -1) searchFrom = n.slice(idx + kw.length);
+    let m = searchFrom.match(/\d+/);
+    if(!m) m = n.match(/\d+/);
+    return m ? parseInt(m[0], 10) : Number.POSITIVE_INFINITY;
+  }
+
+  function autoSort(){
+    const rs = rules();
+    items.forEach(it => { it.ruleIndex = matchRule(it.name); });
+    items.sort((a,b) => {
+      const av = a.ruleIndex === null ? Infinity : a.ruleIndex;
+      const bv = b.ruleIndex === null ? Infinity : b.ruleIndex;
+      if(av !== bv) return av - bv;
+      if(av === Infinity) return a.name.localeCompare(b.name);
+      const rule = rs[av];
+      if(rule && rule.numericAsc){
+        const an = extractNumber(a.name, rule.keyword);
+        const bn = extractNumber(b.name, rule.keyword);
+        if(an !== bn) return an - bn;
+      }
+      return a.name.localeCompare(b.name);
+    });
+  }
+
+  // ---------- Profiles ----------
+  function applyAccent(){
+    const c = active().color || COLORS[0];
+    document.documentElement.style.setProperty('--accent', c);
+    document.documentElement.style.setProperty('--accent-soft', c + '22');
+  }
+
+  function renderProfiles(){
+    const wrap = $('profiles');
+    wrap.innerHTML = '';
+    state.profiles.forEach(p => {
+      const b = document.createElement('button');
+      b.className = 'prof' + (p.id === state.activeId ? ' active' : '');
+      const n = p.rules.filter(r => r.keyword.trim()).length;
+      b.innerHTML = `
+        <span class="prof-dot" style="background:${esc(p.color)}">${esc((p.name.trim()[0] || '?').toUpperCase())}</span>
+        <span class="prof-txt"><span class="prof-name">${esc(p.name)}</span><span class="prof-meta">${n} ${n === 1 ? 'regulă' : 'reguli'}</span></span>
+        <span class="prof-check"></span>`;
+      b.title = p.name;
+      b.addEventListener('click', () => switchProfile(p.id));
+      b.addEventListener('dblclick', () => openModal('rename'));
+      wrap.appendChild(b);
+    });
+    const a = active();
+    $('profTitle').textContent = a.name;
+    $('delProfile').disabled = state.profiles.length <= 1;
+    $('resetRules').style.display = a.builtin ? '' : 'none';
+    applyAccent();
+  }
+
+  function switchProfile(id){
+    if(id === state.activeId) return;
+    state.activeId = id;
+    saveState(false);
+    $('ruleFilter').value = '';
+    renderAll();
+    if(items.length){
+      autoSort(); renderItems();
+      toast('Reordonat după „' + active().name + '”');
+    }
+  }
+
+  // Modal (Electron doesn't support window.prompt, so this is custom)
+  let modalMode = null;
+  let modalColor = COLORS[0];
+  function renderSwatches(){
+    const w = $('mSwatches');
+    w.innerHTML = '';
+    COLORS.forEach(c => {
+      const s = document.createElement('button');
+      s.type = 'button';
+      s.className = 'swatch' + (c === modalColor ? ' on' : '');
+      s.style.background = c;
+      s.addEventListener('click', () => { modalColor = c; renderSwatches(); });
+      w.appendChild(s);
+    });
+  }
+  function openModal(mode){
+    modalMode = mode;
+    const a = active();
+    const used = new Set(state.profiles.map(p => p.color));
+    $('mFields').style.display = mode === 'delete' ? 'none' : '';
+    $('mStartWrap').style.display = mode === 'new' ? '' : 'none';
+    $('mOk').style.background = '';
+    if(mode === 'new'){
+      $('mTitle').textContent = 'Profil nou';
+      $('mText').textContent = 'Un set separat de reguli, pentru alt tip de nume de poze.';
+      $('mName').value = '';
+      $('mCopyLbl').textContent = 'Copie a profilului „' + a.name + '”';
+      document.querySelector('input[name="mStart"][value="empty"]').checked = true;
+      modalColor = COLORS.find(c => !used.has(c)) || COLORS[state.profiles.length % COLORS.length];
+      $('mOk').textContent = 'Creează profilul';
+    } else if(mode === 'rename'){
+      $('mTitle').textContent = 'Editează profilul';
+      $('mText').textContent = 'Schimbă numele sau culoarea profilului.';
+      $('mName').value = a.name;
+      modalColor = a.color;
+      $('mOk').textContent = 'Salvează';
+    } else if(mode === 'delete'){
+      $('mTitle').textContent = 'Ștergi profilul „' + a.name + '”?';
+      $('mText').textContent = 'Cele ' + a.rules.length + ' reguli ale lui se vor pierde. Pozele încărcate rămân în listă.';
+      $('mOk').textContent = 'Șterge';
+      $('mOk').style.background = '#b3361b';
+    }
+    renderSwatches();
+    $('modalBg').classList.add('show');
+    setTimeout(() => { if(mode !== 'delete'){ $('mName').focus(); $('mName').select(); } else $('mOk').focus(); }, 30);
+  }
+  function closeModal(){ $('modalBg').classList.remove('show'); modalMode = null; }
+
+  function confirmModal(){
+    const a = active();
+    const name = $('mName').value.trim();
+    if(modalMode === 'new' || modalMode === 'rename'){
+      if(!name){ $('mName').focus(); return; }
+    }
+    if(modalMode === 'new'){
+      const copy = document.querySelector('input[name="mStart"]:checked').value === 'copy';
+      const p = { id: uid(), name, color: modalColor, rules: copy ? a.rules.map(cloneRule) : [] };
+      state.profiles.push(p);
+      state.activeId = p.id;
+      if(!copy){ ui.rulesOpen = true; saveUi(); }
+      saveState(false);
+      closeModal();
+      renderAll();
+      if(items.length){ autoSort(); renderItems(); }
+      toast('Profil creat');
+      if(!copy) setTimeout(() => { const f = document.querySelector('.rule .kw'); if(f) f.focus(); }, 50);
+      return;
+    }
+    if(modalMode === 'rename'){
+      a.name = name; a.color = modalColor;
+      saveState();
+      closeModal();
+      renderProfiles();
+      return;
+    }
+    if(modalMode === 'delete'){
+      if(state.profiles.length <= 1){ closeModal(); return; }
+      const i = state.profiles.indexOf(a);
+      state.profiles.splice(i, 1);
+      state.activeId = state.profiles[Math.max(0, i - 1)].id;
+      saveState(false);
+      closeModal();
+      renderAll();
+      if(items.length){ autoSort(); renderItems(); }
+      toast('Profil șters');
+    }
+  }
+
+  $('addProfile').addEventListener('click', () => openModal('new'));
+  $('renameProfile').addEventListener('click', () => openModal('rename'));
+  $('delProfile').addEventListener('click', () => openModal('delete'));
+  $('dupProfile').addEventListener('click', () => {
+    const a = active();
+    const used = new Set(state.profiles.map(p => p.color));
+    const p = {
+      id: uid(), name: a.name + ' (copie)',
+      color: COLORS.find(c => !used.has(c)) || a.color,
+      rules: a.rules.map(cloneRule)
+    };
+    state.profiles.splice(state.profiles.indexOf(a) + 1, 0, p);
+    state.activeId = p.id;
+    saveState(false);
+    renderAll();
+    if(items.length){ autoSort(); renderItems(); }
+    toast('Profil duplicat');
+  });
+  $('mCancel').addEventListener('click', closeModal);
+  $('mOk').addEventListener('click', confirmModal);
+  $('modalBg').addEventListener('mousedown', e => { if(e.target === $('modalBg')) closeModal(); });
+  document.addEventListener('keydown', e => {
+    if(!modalMode) return;
+    if(e.key === 'Escape') closeModal();
+    if(e.key === 'Enter') { e.preventDefault(); confirmModal(); }
+  });
+
+  // ---------- Rules UI ----------
+  function renderRulesHeader(){
+    const rs = rules();
+    const n = rs.length;
+    $('rulesSub').textContent = n
+      ? `${n} ${n === 1 ? 'regulă' : 'reguli'} · cuvinte din numele fișierului, în ordinea dorită`
+      : 'Nicio regulă încă — adaugă cuvintele după care se ordonează pozele';
+    $('rulesCard').classList.toggle('rules-open', !!ui.rulesOpen);
+    $('rulesToggleTxt').textContent = ui.rulesOpen ? 'Ascunde' : 'Editează';
+    const chips = $('chips');
+    const shown = rs.filter(r => r.keyword.trim()).slice(0, 12);
+    chips.innerHTML = shown.map(r => `<span class="chip"><b>${rs.indexOf(r)+1}</b>${esc(r.label || r.keyword)}</span>`).join('')
+      + (n > shown.length ? `<span class="chip more">+${n - shown.length} altele</span>` : '')
+      + (n === 0 ? '<span class="chip more">Apasă „Editează” pentru a adăuga reguli</span>' : '');
+  }
+
+  function renderRules(){
+    const rs = rules();
+    const el = $('rules');
+    const q = normalize($('ruleFilter').value.trim());
+    el.innerHTML = '';
+    if(!rs.length){
+      el.innerHTML = '<div class="empty-rules">Profilul nu are reguli. Adaugă prima regulă — de exemplu un cuvânt care apare în numele primei poze.</div>';
+    }
+    rs.forEach((r, i) => {
+      if(q && !normalize(r.keyword + ' ' + r.label).includes(q)) return;
+      const row = document.createElement('div');
+      row.className = 'rule';
+      row.dataset.index = i;
+      row.innerHTML = `
+        <span class="grip">${icon('grip')}</span>
+        <span class="rule-n">${i+1}</span>
+        <input type="text" class="kw" data-f="keyword" value="${esc(r.keyword)}" placeholder="cuvânt din nume">
+        <input type="text" class="lb" data-f="label" value="${esc(r.label)}" placeholder="etichetă (opțional)">
+        <label class="num-sw" title="Pozele din această categorie se ordonează crescător după primul număr din nume (ex: Sectiuni 30-39, Sectiuni 112-121...)">
+          <input type="checkbox" data-f="numericAsc" ${r.numericAsc ? 'checked' : ''}><span class="knob"></span>după număr
+        </label>
+        <button class="ib" data-act="up" title="Mută sus" ${i===0?'disabled':''}>${icon('up')}</button>
+        <button class="ib" data-act="down" title="Mută jos" ${i===rs.length-1?'disabled':''}>${icon('down')}</button>
+        <button class="ib del" data-act="del" title="Șterge regula">${icon('x')}</button>`;
+
+      // Only the grip starts a drag, so selecting text in the inputs still works.
+      const grip = row.querySelector('.grip');
+      grip.addEventListener('mousedown', () => { row.draggable = true; });
+      grip.addEventListener('mouseup', () => { row.draggable = false; });
+
+      row.querySelectorAll('input[type=text]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          rs[i][inp.dataset.f] = inp.value;
+          saveState();
+          renderRulesHeader(); renderProfiles();
+        });
+      });
+      row.querySelector('input[data-f="numericAsc"]').addEventListener('change', e => {
+        rs[i].numericAsc = e.target.checked;
+        saveState();
+      });
+      row.querySelector('[data-act="up"]').addEventListener('click', () => moveRule(i, i-1));
+      row.querySelector('[data-act="down"]').addEventListener('click', () => moveRule(i, i+1));
+      row.querySelector('[data-act="del"]').addEventListener('click', () => {
+        rs.splice(i,1); saveState(); renderAll();
+      });
+
+      row.addEventListener('dragstart', () => { ruleDragIndex = i; row.classList.add('dragging'); });
+      row.addEventListener('dragend', () => { row.classList.remove('dragging'); row.draggable = false; ruleDragIndex = null; });
+      row.addEventListener('dragover', e => { if(ruleDragIndex === null) return; e.preventDefault(); row.classList.add('over'); });
+      row.addEventListener('dragleave', () => row.classList.remove('over'));
+      row.addEventListener('drop', e => {
+        e.preventDefault(); row.classList.remove('over');
+        const to = Number(row.dataset.index);
+        if(ruleDragIndex !== null && ruleDragIndex !== to) moveRule(ruleDragIndex, to);
+        ruleDragIndex = null;
+      });
+      el.appendChild(row);
+    });
+  }
+
+  function moveRule(from, to){
+    const rs = rules();
+    if(to < 0 || to >= rs.length) return;
+    const [r] = rs.splice(from,1);
+    rs.splice(to,0,r);
+    saveState();
+    renderRules(); renderRulesHeader();
+  }
+
+  $('rulesToggle').addEventListener('click', () => {
+    ui.rulesOpen = !ui.rulesOpen; saveUi(); renderRulesHeader();
+  });
+  $('ruleFilter').addEventListener('input', renderRules);
+  $('addRule').addEventListener('click', () => {
+    $('ruleFilter').value = '';
+    rules().push({ keyword: '', label: '', numericAsc: false });
+    saveState(false);
+    renderAll();
+    const list = $('rules');
+    list.scrollTop = list.scrollHeight;
+    const inputs = list.querySelectorAll('.kw');
+    if(inputs.length) inputs[inputs.length - 1].focus();
+  });
+  $('resetRules').addEventListener('click', () => {
+    active().rules = DEFAULT_RULES.map(cloneRule);
+    saveState();
+    renderAll();
+    if(items.length){ autoSort(); renderItems(); }
+  });
+
+  // ---------- Upload ----------
+  function addFiles(fileList){
+    const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+    if(!files.length) return;
+    files.forEach(f => {
+      items.push({ id: 'f' + (idCounter++), file: f, url: URL.createObjectURL(f), name: f.name, ruleIndex: null });
+    });
+    autoSort();
+    renderItems();
+    toast(files.length + (files.length === 1 ? ' poză adăugată' : ' poze adăugate'));
+  }
+
+  const dropEl = $('drop');
+  const inputEl = $('fileInput');
+  // The <label> opens the file dialog natively; don't add a manual click() too.
+  inputEl.addEventListener('change', e => { addFiles(e.target.files); inputEl.value = ''; });
+  ['dragenter','dragover'].forEach(evt => dropEl.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); dropEl.classList.add('drag'); }));
+  ['dragleave','drop'].forEach(evt => dropEl.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); dropEl.classList.remove('drag'); }));
+  dropEl.addEventListener('drop', e => { if(e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+  // Dropping files elsewhere in the window shouldn't navigate away from the app.
+  window.addEventListener('dragover', e => { if(itemDragIndex === null && ruleDragIndex === null) e.preventDefault(); });
+  window.addEventListener('drop', e => {
+    if(itemDragIndex !== null || ruleDragIndex !== null) return;
+    e.preventDefault();
+    if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  });
+
+  // ---------- Results ----------
+  function moveItem(from, to){
+    if(to < 0 || to >= items.length) return;
+    const [it] = items.splice(from,1);
+    items.splice(to,0,it);
+    renderItems();
+  }
+  function removeItemAt(i){
+    URL.revokeObjectURL(items[i].url);
+    items.splice(i,1);
+    renderItems();
+  }
+
+  function renderItems(){
+    const rs = rules();
+    const grid = $('grid');
+    grid.innerHTML = '';
+    const pad = Math.max(2, String(items.length).length);
+    items.forEach((it, i) => {
+      const r = it.ruleIndex === null ? null : rs[it.ruleIndex];
+      const card = document.createElement('div');
+      card.className = 'pc' + (it.ruleIndex === null ? ' unmatched' : '');
+      card.draggable = true;
+      card.dataset.index = i;
+      const tag = it.ruleIndex === null
+        ? '<span class="tag warn">neclasificat</span>'
+        : `<span class="tag ok">${esc((r && (r.label || r.keyword)) || 'auto')}</span>`;
+      card.innerHTML = `
+        <div class="pc-frame">
+          <img src="${it.url}" alt="">
+          <span class="pc-num">${String(i+1).padStart(pad,'0')}</span>
+          <div class="pc-tools">
+            <button data-act="up" title="Mută înainte" ${i===0?'disabled':''}>${icon('left')}</button>
+            <button data-act="down" title="Mută după" ${i===items.length-1?'disabled':''}>${icon('right')}</button>
+            <button data-act="del" class="del" title="Scoate din listă">${icon('x')}</button>
+          </div>
+        </div>
+        <div class="pc-name" title="${esc(it.name)}">${esc(it.name)}</div>
+        ${tag}`;
+      card.querySelector('[data-act="up"]').addEventListener('click', () => moveItem(i,i-1));
+      card.querySelector('[data-act="down"]').addEventListener('click', () => moveItem(i,i+1));
+      card.querySelector('[data-act="del"]').addEventListener('click', () => removeItemAt(i));
+
+      card.addEventListener('dragstart', () => { itemDragIndex = i; card.classList.add('dragging'); });
+      card.addEventListener('dragend', () => { card.classList.remove('dragging'); itemDragIndex = null; });
+      card.addEventListener('dragover', e => { if(itemDragIndex === null) return; e.preventDefault(); card.classList.add('over'); });
+      card.addEventListener('dragleave', () => card.classList.remove('over'));
+      card.addEventListener('drop', e => {
+        e.preventDefault(); e.stopPropagation(); card.classList.remove('over');
+        const to = Number(card.dataset.index);
+        if(itemDragIndex !== null && itemDragIndex !== to) moveItem(itemDragIndex, to);
+        itemDragIndex = null;
+      });
+      grid.appendChild(card);
+    });
+
+    const n = items.length;
+    const unmatched = items.filter(it => it.ruleIndex === null).length;
+    $('empty').style.display = n ? 'none' : '';
+    grid.style.display = n ? '' : 'none';
+    $('bar').classList.toggle('show', n > 0);
+    $('stats').innerHTML = n ? `
+      <span class="stat">${n} ${n===1?'poză':'poze'}</span>
+      ${n - unmatched ? `<span class="stat ok">${n - unmatched} clasificate</span>` : ''}
+      ${unmatched ? `<span class="stat warn">${unmatched} neclasificate</span>` : ''}` : '';
+  }
+
+  $('reclass').addEventListener('click', () => { autoSort(); renderItems(); toast('Reordonat'); });
+  $('clearAll').addEventListener('click', () => {
+    items.forEach(it => URL.revokeObjectURL(it.url));
+    items = [];
+    $('status').textContent = '';
+    renderItems();
+  });
+
+  // ---------- Export ----------
+  function fileToDataURL(file){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+  function loadImage(dataURL){
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = dataURL;
+    });
+  }
+  // Caps resolution and re-encodes as JPEG so the PDF stays mail-sized.
+  async function compressImage(dataURL, maxDim, quality){
+    const img = await loadImage(dataURL);
+    let { naturalWidth: w, naturalHeight: h } = img;
+    if(Math.max(w, h) > maxDim){
+      const scale = maxDim / Math.max(w, h);
+      w = Math.round(w * scale);
+      h = Math.round(h * scale);
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return { dataURL: canvas.toDataURL('image/jpeg', quality), w, h };
+  }
+  function fileBase(){
+    const slug = normalize(active().name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    return 'poze-ordonate' + (slug ? '_' + slug : '') + '_' + new Date().toISOString().slice(0,10);
+  }
+  function download(blob, name){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  $('exportPdf').addEventListener('click', async () => {
+    if(!items.length) return;
+    const btn = $('exportPdf'), status = $('status');
+    btn.disabled = true;
+    try{
+      const settings = {
+        compact:  { maxDim: 1200, quality: 0.55 },
+        balanced: { maxDim: 1800, quality: 0.72 },
+        high:     { maxDim: 2600, quality: 0.85 }
+      }[$('pdfQuality').value] || { maxDim: 1800, quality: 0.72 };
+      const { jsPDF } = window.jspdf;
+      let doc = null;
+      for(let i=0;i<items.length;i++){
+        status.textContent = `Pagina ${i+1} din ${items.length}...`;
+        const raw = await fileToDataURL(items[i].file);
+        const { dataURL, w, h } = await compressImage(raw, settings.maxDim, settings.quality);
+        const orientation = w >= h ? 'l' : 'p';
+        if(!doc) doc = new jsPDF({ unit: 'px', format: [w, h], orientation, compress: true });
+        else doc.addPage([w, h], orientation);
+        doc.addImage(dataURL, 'JPEG', 0, 0, w, h);
+      }
+      const blob = doc.output('blob');
+      download(blob, fileBase() + '.pdf');
+      status.textContent = `PDF descărcat (${(blob.size/(1024*1024)).toFixed(1)} MB), cu paginile în ordinea de mai sus.`;
+    }catch(err){
+      status.textContent = 'Eroare la generarea PDF-ului: ' + err.message;
+    }finally{
+      btn.disabled = false;
+    }
+  });
+
+  $('exportZip').addEventListener('click', async () => {
+    if(!items.length) return;
+    const btn = $('exportZip'), status = $('status');
+    btn.disabled = true;
+    status.textContent = 'Se generează arhiva...';
+    try{
+      const zip = new JSZip();
+      const pad = Math.max(2, String(items.length).length);
+      items.forEach((it, i) => zip.file(String(i+1).padStart(pad,'0') + '_' + it.name, it.file));
+      const blob = await zip.generateAsync({ type: 'blob' });
+      download(blob, fileBase() + '.zip');
+      status.textContent = 'Arhiva a fost descărcată — fișierele au prefix numeric în ordinea de mai sus.';
+    }catch(err){
+      status.textContent = 'Eroare la generarea arhivei: ' + err.message;
+    }finally{
+      btn.disabled = false;
+    }
+  });
+
+  // ---------- Init ----------
+  function renderAll(){
+    renderProfiles();
+    renderRulesHeader();
+    renderRules();
+  }
+  loadState();
+  renderAll();
+  renderItems();
+})();
+</script>
+</body>
+</html>
