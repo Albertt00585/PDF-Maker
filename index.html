@@ -956,7 +956,8 @@
   function addImplantAttachments(){
     const att = window.PDF_MAKER_ATTACHMENTS;
     if(!att) return 0;
-    const names = items.map(it => normalize(it.name));
+    // "Panoramica_implant", "PANORAMICA-IMPLANTURI 2" etc. all count.
+    const names = items.map(it => normalize(it.name).replace(/[^A-Z0-9]+/g, ' ').trim());
     if(!names.some(n => n.includes('PANORAMICA IMPLANT'))) return 0;
     const has = kw => names.some(n => n.includes(kw));
     let added = 0;
