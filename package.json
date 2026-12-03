@@ -50,7 +50,7 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "GITHUB_USER",
+      "owner": "Albertt00585",
       "repo": "PDF-Maker",
       "releaseType": "release"
     }
